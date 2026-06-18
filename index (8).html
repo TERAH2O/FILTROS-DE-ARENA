@@ -1,0 +1,1203 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TERAH2O — Diseño Completo de Filtro</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  /* surfaces (light) */
+  --n950:#ffffff;--n900:#eef1f6;--n800:#ffffff;--n700:#f2f5fa;--n600:#e7edf5;--n500:#dbe8f8;--n400:#c6d8ef;
+  /* brand / text */
+  --tw:#15263f;--tb:#2f6fbd;--tb2:#1f5fae;--tsub:#64788f;--gold:#a8842a;
+  --light:#1f3047;--mid:#516a8b;--muted:#6d829e;--dim:#92a2b7;
+  /* status (tuned for light backgrounds) */
+  --green:#159d68;--green-bg:rgba(21,157,104,.10);--green-b:rgba(21,157,104,.30);
+  --amber:#b3760c;--amber-bg:rgba(179,118,12,.10);--amber-b:rgba(179,118,12,.30);
+  --red:#cf3f37;--red-bg:rgba(207,63,55,.09);--red-b:rgba(207,63,55,.30);
+  --border:rgba(30,55,95,.10);--border2:rgba(30,55,95,.18);
+  --font:'Century Gothic','CenturyGothic','Jost','Questrial','Gill Sans MT','Calibri',sans-serif;
+  --mono:'Courier New',monospace;
+  --sym:'Segoe UI','Arial Unicode MS','Helvetica Neue',sans-serif;
+}
+body{font-family:var(--font);background:var(--n900);color:var(--light);min-height:100vh;font-size:13px;line-height:1.5;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;}
+.sym{font-family:var(--sym);font-style:italic;}
+.symu{font-family:var(--sym);font-style:normal;}
+
+/* ── HEADER ── */
+header{background:var(--n950);border-bottom:1px solid var(--border2);box-shadow:0 1px 3px rgba(20,40,80,.06);padding:0 24px;display:flex;align-items:center;height:64px;gap:0;position:sticky;top:0;z-index:200;}
+.logo-wrap{display:flex;flex-direction:column;justify-content:center;padding-right:20px;border-right:1px solid var(--border2);margin-right:20px;line-height:1;}
+.logo-main{display:flex;align-items:baseline;}
+.l-tera{font-family:Arial,'Helvetica Neue',Helvetica,sans-serif;font-size:29px;font-weight:700;color:var(--tw);letter-spacing:.01em;text-transform:uppercase;}
+.l-h2o{font-family:Arial,'Helvetica Neue',Helvetica,sans-serif;font-size:29px;font-weight:700;color:var(--tb);letter-spacing:.01em;text-transform:uppercase;}
+.logo-sub{font-size:8px;font-weight:400;color:var(--tsub);letter-spacing:.2em;text-transform:uppercase;margin-top:3px;}
+.logo-star{color:var(--gold);}
+.h-titles h1{font-size:12px;font-weight:700;color:var(--tw);letter-spacing:.1em;text-transform:uppercase;}
+.h-titles p{font-size:9px;color:var(--muted);letter-spacing:.05em;margin-top:2px;}
+.h-right{margin-left:auto;display:flex;align-items:center;gap:10px;}
+.btn-report{background:var(--tb);color:#fff;border:none;border-radius:4px;padding:8px 16px;font-family:var(--font);font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;cursor:pointer;box-shadow:0 1px 2px rgba(47,111,189,.25);transition:background .15s,box-shadow .15s;}
+.btn-report:hover{background:var(--tb2);}
+
+/* ── TABS ── */
+.tabs{background:var(--n950);border-bottom:1px solid var(--border2);display:flex;overflow-x:auto;padding:0 24px;}
+.tab{padding:10px 18px;font-family:var(--font);font-size:10px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);cursor:pointer;border-bottom:2px solid transparent;white-space:nowrap;transition:color .15s,border-color .15s;}
+.tab:hover{color:var(--light);}
+.tab.active{color:var(--tb2);border-bottom-color:var(--tb);}
+.tab-num{display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;background:var(--n600);font-size:9px;margin-right:6px;color:var(--mid);}
+.tab.active .tab-num{background:var(--tb);color:#fff;}
+
+/* ── LAYOUT ── */
+.app{display:grid;grid-template-columns:280px 1fr;min-height:calc(100vh - 108px);}
+.sidebar{background:var(--n950);border-right:1px solid var(--border2);padding:0;overflow-y:auto;}
+.main-content{padding:22px 26px;overflow-y:auto;}
+
+/* ── SIDEBAR ── */
+.sb-sec{border-bottom:1px solid var(--border);padding:14px 16px;}
+.sb-lbl{font-size:9px;font-weight:700;letter-spacing:.18em;text-transform:uppercase;color:var(--tb);margin-bottom:11px;display:flex;align-items:center;gap:6px;}
+.sb-lbl::after{content:'';flex:1;height:1px;background:var(--border);}
+
+/* inputs */
+.fi{margin-bottom:10px;}
+.fi label{display:block;font-size:10px;color:var(--mid);margin-bottom:3px;letter-spacing:.03em;}
+.fi input[type=text],.fi input[type=date],.fi select,.fi textarea{
+  width:100%;background:var(--n700);border:1px solid var(--border2);border-radius:4px;color:var(--light);
+  font-family:var(--font);font-size:11px;padding:7px 9px;outline:none;
+  transition:border-color .15s,box-shadow .15s;
+}
+.fi input[type=text]::placeholder,.fi textarea::placeholder{color:var(--dim);}
+.fi input[type=text]:focus,.fi input[type=date]:focus,.fi select:focus,.fi textarea:focus{border-color:var(--tb);box-shadow:0 0 0 3px rgba(47,111,189,.12);}
+.fi textarea{resize:vertical;min-height:50px;}
+.fi select option{background:var(--n700);}
+
+/* sliders */
+.sl{margin-bottom:10px;}
+.sl-h{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:4px;}
+.sl-n{font-size:11px;color:var(--mid);}
+.sl-n em{font-style:italic;color:var(--light);}
+.sl-v{font-family:var(--mono);font-size:11px;color:var(--tb2);}
+input[type=range]{-webkit-appearance:none;width:100%;height:3px;border-radius:2px;background:var(--n500);outline:none;cursor:pointer;}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:13px;height:13px;background:var(--tb);cursor:pointer;border-radius:50%;box-shadow:0 1px 2px rgba(20,40,80,.25);transition:transform .12s;}
+input[type=range]::-webkit-slider-thumb:hover{transform:scale(1.25);}
+input[type=range]::-moz-range-thumb{width:13px;height:13px;background:var(--tb);border:none;border-radius:50%;cursor:pointer;}
+
+/* layer blocks */
+.lb{border-left:3px solid transparent;padding:12px 14px 10px;border-bottom:1px solid var(--border);}
+.lb:last-child{border-bottom:none;}
+.lb-ant{border-left-color:#9b7fe8;}.lb-are{border-left-color:var(--tb);}.lb-gra{border-left-color:#e07070;}.lb-gvv{border-left-color:var(--muted);}
+.lb-h{display:flex;align-items:center;gap:8px;margin-bottom:8px;}
+.lb-t{font-size:11px;font-weight:700;color:var(--tw);letter-spacing:.08em;text-transform:uppercase;}
+.lb-b{margin-left:auto;font-size:8px;font-weight:700;padding:2px 5px;letter-spacing:.08em;text-transform:uppercase;}
+.bd-ant{background:rgba(155,127,232,.12);color:#9b7fe8;border:1px solid rgba(155,127,232,.25);}
+.bd-are{background:rgba(77,133,197,.12);color:var(--tb2);border:1px solid var(--border2);}
+.bd-gra{background:rgba(224,112,112,.12);color:#e07070;border:1px solid rgba(224,112,112,.25);}
+.bd-gvv{background:rgba(61,96,128,.15);color:var(--mid);border:1px solid rgba(61,96,128,.3);}
+.lb-r{display:flex;justify-content:space-between;align-items:center;margin-top:8px;padding-top:7px;border-top:1px solid var(--border);}
+.lb-rl{font-size:9px;color:var(--dim);}
+.lb-rv{font-family:var(--mono);font-size:12px;font-weight:400;}
+.rv-ant{color:#9b7fe8;}.rv-are{color:var(--tb2);}.rv-gra{color:#e07070;}.rv-gvv{color:var(--mid);}
+
+/* ── CONTENT PANELS ── */
+.tab-panel{display:none;}
+.tab-panel.active{display:block;}
+.section-title{font-size:9px;font-weight:700;letter-spacing:.18em;text-transform:uppercase;color:var(--dim);margin:0 0 8px;display:flex;align-items:center;gap:10px;}
+.section-title::before{content:'';flex:0 0 10px;height:1px;background:var(--border2);}
+.section-title::after{content:'';flex:1;height:1px;background:var(--border);}
+
+/* cards grid */
+.cg4{display:grid;grid-template-columns:repeat(4,1fr);gap:2px;background:var(--border);margin-bottom:16px;}
+.cg3{display:grid;grid-template-columns:repeat(3,1fr);gap:2px;background:var(--border);margin-bottom:16px;}
+.cg2{display:grid;grid-template-columns:1fr 1fr;gap:2px;background:var(--border);margin-bottom:16px;}
+.card{background:var(--n800);padding:13px 15px;}
+.card.hi{background:var(--n500);}
+.card.ok{background:rgba(52,211,153,.06);border:1px solid rgba(52,211,153,.2);}
+.card.warn{background:rgba(245,158,11,.06);border:1px solid rgba(245,158,11,.2);}
+.card.fail{background:rgba(248,113,113,.06);border:1px solid rgba(248,113,113,.2);}
+.c-lbl{font-size:9px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--dim);margin-bottom:4px;}
+.c-val{font-family:var(--mono);font-size:22px;font-weight:400;line-height:1;color:var(--tw);}
+.c-val.va{color:var(--tb2);}.c-val.vg{color:var(--green);}.c-val.vr{color:var(--red);}.c-val.vam{color:var(--amber);}
+.c-val.vsm{font-size:15px;font-family:var(--font);font-weight:700;color:var(--light);}
+.c-unit{font-size:9px;color:var(--dim);margin-top:3px;letter-spacing:.03em;}
+
+/* panel box */
+.pbox{background:var(--n800);border:1px solid var(--border);border-radius:5px;box-shadow:0 1px 2px rgba(20,40,80,.04);padding:16px 18px;margin-bottom:14px;}
+.pbox-title{font-size:9px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--tb);margin-bottom:12px;}
+
+/* table */
+.dt{width:100%;border-collapse:collapse;font-size:11px;}
+.dt th{font-size:9px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--dim);padding:6px 10px;text-align:left;border-bottom:1px solid var(--border);}
+.dt td{padding:7px 10px;border-bottom:1px solid var(--border);color:var(--mid);font-family:var(--mono);}
+.dt tr:last-child td{border-bottom:none;}
+.dt td:first-child{font-family:var(--font);color:var(--light);font-weight:400;}
+.dt td.hl{color:var(--tb2);}
+.dt td.ok{color:var(--green);}
+.dt td.warn{color:var(--amber);}
+.dt td.fail{color:var(--red);}
+.dt td.sm{font-size:9px;color:var(--dim);font-family:var(--font);}
+
+/* alert strip */
+.alert{padding:9px 14px;margin-bottom:14px;border-radius:4px;font-size:10px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;display:flex;align-items:center;gap:8px;border-left:3px solid transparent;}
+.as-ok{background:var(--green-bg);border-color:var(--green);color:var(--green);}
+.as-warn{background:var(--amber-bg);border-color:var(--amber);color:var(--amber);}
+.as-fail{background:var(--red-bg);border-color:var(--red);color:var(--red);}
+
+/* check list */
+.chk-list{display:flex;flex-direction:column;gap:2px;background:var(--border);}
+.chk{display:flex;align-items:center;gap:12px;background:var(--n800);padding:10px 14px;}
+.chk-ic{width:20px;height:20px;display:flex;align-items:center;justify-content:center;font-size:12px;flex-shrink:0;}
+.chk-ic.ok{color:var(--green);}.chk-ic.warn{color:var(--amber);}.chk-ic.fail{color:var(--red);}
+.chk-name{font-size:11px;font-weight:700;color:var(--light);flex:1;}
+.chk-val{font-family:var(--mono);font-size:11px;min-width:80px;text-align:right;}
+.chk-val.ok{color:var(--green);}.chk-val.warn{color:var(--amber);}.chk-val.fail{color:var(--red);}
+.chk-range{font-size:9px;color:var(--dim);min-width:100px;text-align:right;}
+
+/* bars */
+.bi{margin-bottom:9px;}
+.bi-h{display:flex;justify-content:space-between;font-size:10px;margin-bottom:3px;}
+.bi-n{font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--light);display:flex;align-items:center;gap:5px;}
+.dot{width:5px;height:5px;flex-shrink:0;}
+.bi-nums{font-family:var(--mono);font-size:9px;color:var(--dim);}
+.bt{height:4px;background:var(--n600);}
+.bf{height:100%;transition:width .4s ease;}
+.bf-ant{background:#9b7fe8;}.bf-are{background:var(--tb);}.bf-gra{background:#e07070;}.bf-gvv{background:var(--muted);}
+
+/* hydraulic profile */
+.hyd-profile{background:var(--n950);border:1px solid var(--border2);padding:16px;margin-bottom:14px;position:relative;}
+.hyd-bar{height:20px;background:var(--n600);margin-bottom:2px;position:relative;display:flex;align-items:center;padding:0 8px;font-size:10px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;}
+.hyd-val{margin-left:auto;font-family:var(--mono);font-size:10px;}
+
+/* info pair */
+.info-pair{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-top:8px;}
+.info-box{background:var(--n600);padding:6px 9px;}
+.info-l{font-size:8px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--dim);margin-bottom:2px;}
+.info-v{font-family:var(--mono);font-size:11px;color:var(--tb2);}
+
+/* ── PRINT / REPORT ── */
+.no-print{}
+@media print{
+  header,.tabs,.sidebar,.no-print,.btn-report{display:none!important;}
+  .app{grid-template-columns:1fr!important;}
+  .tab-panel{display:block!important;}
+  .main-content{padding:0!important;}
+  body{background:#fff!important;color:#000!important;font-size:11px;}
+  .card,.pbox,.hyd-profile,.chk{background:#f8f8f8!important;border:1px solid #ddd!important;}
+  .c-val,.c-lbl,.c-unit,.dt td,.dt th,.chk-name,.chk-val,.chk-range,.bi-n,.bi-nums,.pbox-title,.section-title,.lb-t,.lb-rl,.lb-rv,.sl-n,.sl-v,.info-l,.info-v{color:#000!important;}
+  .rpt-header{display:flex!important;}
+  .rpt-page-break{page-break-before:always;}
+}
+.rpt-header{display:none;background:#f8f8f8;border-bottom:2px solid #4d85c5;padding:16px 24px;align-items:center;gap:16px;margin-bottom:20px;}
+.rpt-logo-tera{font-family:Arial,'Helvetica Neue',Helvetica,sans-serif;font-size:24px;font-weight:700;color:#15263f;letter-spacing:.01em;text-transform:uppercase;}
+.rpt-logo-h2o{font-family:Arial,'Helvetica Neue',Helvetica,sans-serif;font-size:24px;font-weight:700;color:#2f6fbd;letter-spacing:.01em;text-transform:uppercase;}
+.rpt-hdr-info{margin-left:auto;font-size:10px;color:#666;text-align:right;line-height:1.8;}
+
+/* layer enable toggle */
+.lyr-tog{margin-left:8px;display:inline-flex;align-items:center;cursor:pointer;}
+.lyr-tog input{appearance:none;-webkit-appearance:none;width:30px;height:16px;background:var(--n500);border-radius:10px;position:relative;cursor:pointer;transition:background .15s;outline:none;border:1px solid var(--border2);}
+.lyr-tog input:checked{background:var(--tb);border-color:var(--tb);}
+.lyr-tog input::after{content:'';position:absolute;top:1px;left:2px;width:12px;height:12px;background:#fff;border-radius:50%;transition:left .15s;box-shadow:0 1px 2px rgba(20,40,80,.3);}
+.lyr-tog input:checked::after{left:15px;}
+</style>
+</head>
+<body>
+
+<!-- ══ HEADER ══ -->
+<header>
+  <div class="logo-wrap">
+    <div class="logo-main">
+      <span class="l-tera">TERA</span><span class="l-h2o">H2O</span>
+    </div>
+    <div class="logo-sub"><span class="logo-star">✦</span> Inteligencia Operativa</div>
+  </div>
+  <div class="h-titles">
+    <h1>Diseño Completo de Filtro de Arena</h1>
+    <p>filtros abiertos descendentes por gravedad · herramienta de ingeniería hidráulica y sanitaria</p>
+  </div>
+  <div class="h-right no-print">
+    <button class="btn-report" onclick="generateReport()">✦ Generar Informe</button>
+  </div>
+</header>
+
+<!-- ══ TABS ══ -->
+<div class="tabs no-print">
+  <div class="tab active" data-tab="0" onclick="switchTab(0)"><span class="tab-num">1</span>Proyecto</div>
+  <div class="tab" data-tab="7" onclick="switchTab(7)"><span class="tab-num">2</span>Casos Reales</div>
+  <div class="tab" data-tab="1" onclick="switchTab(1)"><span class="tab-num">3</span>Caudal y Dimensiones</div>
+  <div class="tab" data-tab="2" onclick="switchTab(2)"><span class="tab-num">4</span>Medio Filtrante</div>
+  <div class="tab" data-tab="3" onclick="switchTab(3)"><span class="tab-num">5</span>Hidráulica</div>
+  <div class="tab" data-tab="4" onclick="switchTab(4)"><span class="tab-num">6</span>Contralavado</div>
+  <div class="tab" data-tab="5" onclick="switchTab(5)"><span class="tab-num">7</span>Verificación</div>
+  <div class="tab" data-tab="6" onclick="switchTab(6)"><span class="tab-num">8</span>Informe</div>
+</div>
+
+<div class="app">
+<aside class="sidebar no-print">
+
+  <!-- ─ TAB 1 SIDEBAR ─ -->
+  <div id="sb-0">
+    <div class="sb-sec">
+      <div class="sb-lbl">Información del proyecto</div>
+      <div class="fi"><label>Nombre del proyecto</label><input type="text" id="p-nombre" placeholder="Ej: PTAP La Libertad" oninput="calcAll()"></div>
+      <div class="fi"><label>Ubicación</label><input type="text" id="p-ubic" placeholder="Ciudad, Provincia" oninput="calcAll()"></div>
+      <div class="fi"><label>Diseñador / Responsable</label><input type="text" id="p-dis" placeholder="Ing. Nombre Apellido" oninput="calcAll()"></div>
+      <div class="fi"><label>Fecha</label><input type="date" id="p-fecha" oninput="calcAll()"></div>
+      <div class="fi"><label>Norma de diseño</label>
+        <select id="p-norma" onchange="calcAll()">
+          <option>RAS 2000 (Colombia)</option>
+          <option>OPS/OMS — Guía CEPIS</option>
+          <option>AWWA Manual M37</option>
+          <option>NSF/ANSI 61</option>
+          <option>Norma NTE INEN (Ecuador)</option>
+          <option>IEOS (Ecuador)</option>
+        </select>
+      </div>
+      <div class="fi"><label>Tipo de tratamiento</label>
+        <select id="p-tipo" onchange="calcAll()">
+          <option>Agua potable</option>
+          <option>Agua residual tratada</option>
+          <option>Agua industrial</option>
+          <option>Agua de riego</option>
+        </select>
+      </div>
+      <div class="fi"><label>Observaciones</label><textarea id="p-obs" placeholder="Condiciones especiales, fuente de agua, etc."></textarea></div>
+    </div>
+  </div>
+
+  <!-- ─ TAB 2 SIDEBAR ─ -->
+  <div id="sb-1" style="display:none">
+    <div class="sb-sec">
+      <div class="sb-lbl">Caudal de diseño</div>
+      <div class="sl">
+        <div class="sl-h"><span class="sl-n"><em>Q</em> Caudal de diseño</span><span class="sl-v" id="o-Q">200 m³/h</span></div>
+        <input type="range" id="s-Q" min="10" max="2000" step="10" value="200" oninput="calcAll()">
+      </div>
+      <div class="sl">
+        <div class="sl-h"><span class="sl-n"><em>T</em> Temperatura</span><span class="sl-v" id="o-T">15 °C</span></div>
+        <input type="range" id="s-T" min="5" max="35" step="1" value="15" oninput="calcAll()">
+      </div>
+    </div>
+    <div class="sb-sec">
+      <div class="sb-lbl">Dimensionamiento</div>
+      <div class="sl">
+        <div class="sl-h"><span class="sl-n"><em>v</em> Tasa de filtración</span><span class="sl-v" id="o-vf">8 m/h</span></div>
+        <input type="range" id="s-vf" min="2" max="20" step="0.5" value="8" oninput="calcAll()">
+      </div>
+      <div class="sl">
+        <div class="sl-h"><span class="sl-n"><em>N</em> Número de unidades</span><span class="sl-v" id="o-N">4</span></div>
+        <input type="range" id="s-N" min="2" max="12" step="1" value="4" oninput="calcAll()">
+      </div>
+      <div class="sl">
+        <div class="sl-h"><span class="sl-n"><em>B</em> Ancho por unidad</span><span class="sl-v" id="o-B">5.0 m</span></div>
+        <input type="range" id="s-B" min="2" max="15" step="0.5" value="5" oninput="calcAll()">
+      </div>
+    </div>
+  </div>
+
+  <!-- ─ TAB 3 SIDEBAR ─ -->
+  <div id="sb-2" style="display:none">
+    <div class="sb-sec">
+      <div class="sb-lbl">Condiciones globales</div>
+      <div class="sl"><div class="sl-h"><span class="sl-n"><em>v</em> Velocidad superficial</span><span class="sl-v" id="o-v3">—</span></div><input type="range" id="s-v3" min="2" max="25" step="0.5" value="8" oninput="calcAll()" disabled style="opacity:.4"></div>
+      <div style="font-size:9px;color:var(--dim);margin-top:-4px;margin-bottom:6px;">Se toma de Tab 2 automáticamente</div>
+      <div class="sl"><div class="sl-h"><span class="sl-n"><em>T</em> Temperatura</span><span class="sl-v" id="o-t3">—</span></div></div>
+      <div class="info-pair">
+        <div class="info-box"><div class="info-l"><span class="symu">μ</span> dinámica</div><div class="info-v" id="o-mu">—</div></div>
+        <div class="info-box"><div class="info-l">L total lecho</div><div class="info-v" id="o-ltot">—</div></div>
+      </div>
+    </div>
+
+    <div class="lb lb-ant" id="lb-a">
+      <div class="lb-h"><div class="lb-t">Antracita</div><span class="lb-b bd-ant">Capa 1</span><label class="lyr-tog" title="Incluir o quitar esta capa"><input type="checkbox" id="en-a" checked onchange="calcAll()"></label></div>
+      <div class="sl"><div class="sl-h"><span class="sl-n"><em>d</em> diámetro efectivo</span><span class="sl-v" id="a-d-o">1.20 mm</span></div><input type="range" id="a-d" min="0.6" max="2.0" step="0.05" value="1.2" oninput="calcAll()"></div>
+      <div class="sl"><div class="sl-h"><span class="sl-n"><em>d₆₀</em> diámetro d60</span><span class="sl-v" id="a-d60-o">1.80 mm</span></div><input type="range" id="a-d60" min="0.8" max="3.0" step="0.05" value="1.8" oninput="calcAll()"></div>
+      <div class="sl"><div class="sl-h"><span class="sl-n"><span class="sym">ε</span> porosidad</span><span class="sl-v" id="a-e-o">0.52</span></div><input type="range" id="a-e" min="0.40" max="0.60" step="0.01" value="0.52" oninput="calcAll()"></div>
+      <div class="sl"><div class="sl-h"><span class="sl-n"><em>L</em> espesor</span><span class="sl-v" id="a-l-o">0.40 m</span></div><input type="range" id="a-l" min="0.10" max="0.80" step="0.05" value="0.40" oninput="calcAll()"></div>
+      <div class="sl"><div class="sl-h"><span class="sl-n"><span class="sym">ρ</span><sub>s</sub> densidad grano</span><span class="sl-v" id="a-rho-o">1500 kg/m³</span></div><input type="range" id="a-rho" min="1400" max="1700" step="10" value="1500" oninput="calcAll()"></div>
+      <div class="lb-r"><span class="lb-rl"><span class="symu">Δ</span>h antracita</span><span class="lb-rv rv-ant" id="a-res">—</span></div>
+    </div>
+
+    <div class="lb lb-are" id="lb-s">
+      <div class="lb-h"><div class="lb-t">Arena</div><span class="lb-b bd-are">Capa 2</span><label class="lyr-tog" title="Incluir o quitar esta capa"><input type="checkbox" id="en-s" checked onchange="calcAll()"></label></div>
+      <div class="sl"><div class="sl-h"><span class="sl-n"><em>d₁₀</em> tamaño efectivo</span><span class="sl-v" id="s-d-o">0.50 mm</span></div><input type="range" id="s-d" min="0.20" max="1.20" step="0.05" value="0.50" oninput="calcAll()"></div>
+      <div class="sl"><div class="sl-h"><span class="sl-n"><em>d₆₀</em> diámetro d60</span><span class="sl-v" id="s-d60-o">0.70 mm</span></div><input type="range" id="s-d60" min="0.30" max="1.50" step="0.05" value="0.70" oninput="calcAll()"></div>
+      <div class="sl"><div class="sl-h"><span class="sl-n"><span class="sym">ε</span> porosidad</span><span class="sl-v" id="s-e-o">0.40</span></div><input type="range" id="s-e" min="0.30" max="0.50" step="0.01" value="0.40" oninput="calcAll()"></div>
+      <div class="sl"><div class="sl-h"><span class="sl-n"><em>L</em> espesor</span><span class="sl-v" id="s-l-o">0.25 m</span></div><input type="range" id="s-l" min="0.10" max="0.60" step="0.05" value="0.25" oninput="calcAll()"></div>
+      <div class="sl"><div class="sl-h"><span class="sl-n"><span class="sym">ρ</span><sub>s</sub> densidad grano</span><span class="sl-v" id="s-rho-o">2650 kg/m³</span></div><input type="range" id="s-rho" min="2550" max="2750" step="10" value="2650" oninput="calcAll()"></div>
+      <div class="lb-r"><span class="lb-rl"><span class="symu">Δ</span>h arena</span><span class="lb-rv rv-are" id="s-res">—</span></div>
+    </div>
+
+    <div class="lb lb-gra" id="lb-r">
+      <div class="lb-h"><div class="lb-t">Granate</div><span class="lb-b bd-gra">Capa 3</span><label class="lyr-tog" title="Incluir o quitar esta capa"><input type="checkbox" id="en-r" onchange="calcAll()"></label></div>
+      <div class="sl"><div class="sl-h"><span class="sl-n"><em>d₁₀</em> tamaño efectivo</span><span class="sl-v" id="r-d-o">0.25 mm</span></div><input type="range" id="r-d" min="0.15" max="0.60" step="0.05" value="0.25" oninput="calcAll()"></div>
+      <div class="sl"><div class="sl-h"><span class="sl-n"><em>d₆₀</em> diámetro d60</span><span class="sl-v" id="r-d60-o">0.35 mm</span></div><input type="range" id="r-d60" min="0.20" max="0.80" step="0.05" value="0.35" oninput="calcAll()"></div>
+      <div class="sl"><div class="sl-h"><span class="sl-n"><span class="sym">ε</span> porosidad</span><span class="sl-v" id="r-e-o">0.36</span></div><input type="range" id="r-e" min="0.30" max="0.45" step="0.01" value="0.36" oninput="calcAll()"></div>
+      <div class="sl"><div class="sl-h"><span class="sl-n"><em>L</em> espesor (0=sin capa)</span><span class="sl-v" id="r-l-o">0.00 m</span></div><input type="range" id="r-l" min="0.00" max="0.20" step="0.01" value="0.00" oninput="calcAll()"></div>
+      <div class="sl"><div class="sl-h"><span class="sl-n"><span class="sym">ρ</span><sub>s</sub> densidad grano</span><span class="sl-v" id="r-rho-o">4200 kg/m³</span></div><input type="range" id="r-rho" min="3800" max="4800" step="50" value="4200" oninput="calcAll()"></div>
+      <div class="lb-r"><span class="lb-rl"><span class="symu">Δ</span>h granate</span><span class="lb-rv rv-gra" id="r-res">—</span></div>
+    </div>
+
+    <div class="lb lb-gvv" id="lb-g" style="border-bottom:none">
+      <div class="lb-h"><div class="lb-t">Grava de soporte</div><span class="lb-b bd-gvv">Capa 4</span><label class="lyr-tog" title="Incluir o quitar esta capa"><input type="checkbox" id="en-g" checked onchange="calcAll()"></label></div>
+      <div class="sl"><div class="sl-h"><span class="sl-n"><em>d</em> diámetro</span><span class="sl-v" id="g-d-o">20 mm</span></div><input type="range" id="g-d" min="5" max="40" step="1" value="20" oninput="calcAll()"></div>
+      <div class="sl"><div class="sl-h"><span class="sl-n"><span class="sym">ε</span> porosidad</span><span class="sl-v" id="g-e-o">0.45</span></div><input type="range" id="g-e" min="0.35" max="0.55" step="0.01" value="0.45" oninput="calcAll()"></div>
+      <div class="sl"><div class="sl-h"><span class="sl-n"><em>L</em> espesor</span><span class="sl-v" id="g-l-o">0.20 m</span></div><input type="range" id="g-l" min="0.10" max="0.40" step="0.05" value="0.20" oninput="calcAll()"></div>
+      <div class="lb-r"><span class="lb-rl"><span class="symu">Δ</span>h grava</span><span class="lb-rv rv-gvv" id="g-res">—</span></div>
+    </div>
+  </div>
+
+  <!-- ─ TAB 4 SIDEBAR ─ -->
+  <div id="sb-3" style="display:none">
+    <div class="sb-sec">
+      <div class="sb-lbl">Cotas hidráulicas</div>
+      <div style="font-size:9.5px;color:var(--mid);line-height:1.65;margin-bottom:11px;background:var(--n700);border:1px solid var(--border);border-radius:4px;padding:8px 9px;">Una <strong style="color:var(--tw)">cota</strong> es la altura de un punto en metros sobre el nivel del mar (msnm). La diferencia entre la cota de entrada y la de salida es la <strong style="color:var(--tb2)">carga hidráulica H</strong> que empuja el agua a través del filtro.</div>
+      <div class="sl"><div class="sl-h"><span class="sl-n">Cota del agua a la ENTRADA (msnm)</span><span class="sl-v" id="o-ce">100.00</span></div><input type="range" id="s-ce" min="0" max="3000" step="0.1" value="100" oninput="calcAll()"></div>
+      <div class="sl"><div class="sl-h"><span class="sl-n">Cota del agua a la SALIDA (msnm)</span><span class="sl-v" id="o-cs">97.50</span></div><input type="range" id="s-cs" min="0" max="2999" step="0.1" value="97.5" oninput="calcAll()"></div>
+    </div>
+    <div class="sb-sec">
+      <div class="sb-lbl">Pérdidas adicionales</div>
+      <div class="sl"><div class="sl-h"><span class="sl-n">Nivel sobrenadante (m)</span><span class="sl-v" id="o-sob">0.30 m</span></div><input type="range" id="s-sob" min="0.10" max="1.50" step="0.05" value="0.30" oninput="calcAll()"></div>
+      <div class="sl"><div class="sl-h"><span class="sl-n">Pérdida sistema drenaje (m)</span><span class="sl-v" id="o-dren">0.05 m</span></div><input type="range" id="s-dren" min="0.01" max="0.30" step="0.01" value="0.05" oninput="calcAll()"></div>
+      <div class="sl"><div class="sl-h"><span class="sl-n">Factor colmatación fin ciclo</span><span class="sl-v" id="o-fc">3.0×</span></div><input type="range" id="s-fc" min="1.5" max="5.0" step="0.1" value="3.0" oninput="calcAll()"></div>
+    </div>
+  </div>
+
+  <!-- ─ TAB 5 SIDEBAR ─ -->
+  <div id="sb-4" style="display:none">
+    <div class="sb-sec">
+      <div class="sb-lbl">Parámetros de contralavado</div>
+      <div class="sl"><div class="sl-h"><span class="sl-n">Velocidad contralavado</span><span class="sl-v" id="o-vl">45 m/h</span></div><input type="range" id="s-vl" min="20" max="80" step="1" value="45" oninput="calcAll()"></div>
+      <div class="sl"><div class="sl-h"><span class="sl-n">Duración del lavado</span><span class="sl-v" id="o-dur">12 min</span></div><input type="range" id="s-dur" min="5" max="30" step="1" value="12" oninput="calcAll()"></div>
+      <div class="sl"><div class="sl-h"><span class="sl-n">Ciclo de filtración</span><span class="sl-v" id="o-ciclo">24 h</span></div><input type="range" id="s-ciclo" min="8" max="72" step="1" value="24" oninput="calcAll()"></div>
+    </div>
+    <div class="sb-sec">
+      <div class="sb-lbl">Referencia — fluidización</div>
+      <div style="font-size:10px;color:var(--dim);line-height:1.7;">
+        La velocidad mínima de fluidización se calcula con Carman-Kozeny:<br>
+        <span style="font-family:var(--mono);font-size:9px;color:var(--mid);">v<sub>mf</sub> = d²·(<span class="symu">ρ</span><sub>s</sub>−<span class="symu">ρ</span>)·g·<span class="symu">ε</span>³ / (150·<span class="symu">μ</span>·(1−<span class="symu">ε</span>))</span><br><br>
+        La expansión del lecho se calcula con Richardson-Zaki:<br>
+        <span style="font-family:var(--mono);font-size:9px;color:var(--mid);">v<sub>l</sub>/v<sub>t</sub> = <span class="symu">ε</span><sub>exp</sub><sup>n</sup></span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ─ TABS 6 & 7 no sidebar ─ -->
+  <div id="sb-5" style="display:none">
+    <div class="sb-sec">
+      <div class="sb-lbl">Criterios normativos</div>
+      <div style="font-size:10px;color:var(--dim);line-height:1.8;">
+        <div><span style="color:var(--tb2);">Tasa filtración</span><br>Filtro rápido: 4–12 m/h</div><br>
+        <div><span style="color:var(--tb2);">UC arena</span><br>≤ 1.5 (ideal ≤ 1.4)</div><br>
+        <div><span style="color:var(--tb2);">d₁₀ arena</span><br>0.45–0.55 mm</div><br>
+        <div><span style="color:var(--tb2);">Expansión contralavado</span><br>25–50%</div><br>
+        <div><span style="color:var(--tb2);">Velocidad contralavado</span><br>35–60 m/h</div><br>
+        <div><span style="color:var(--tb2);">Agua de lavado</span><br>&lt; 5% producción diaria</div><br>
+        <div><span style="color:var(--tb2);">N unidades mínimo</span><br>≥ 2 (recomendado ≥ 4)</div>
+      </div>
+    </div>
+  </div>
+  <div id="sb-6" style="display:none">
+    <div class="sb-sec">
+      <div class="sb-lbl">Generar informe</div>
+      <div style="font-size:10px;color:var(--mid);line-height:1.7;">
+        Usa el botón <strong style="color:var(--tw)">✦ Generar Informe</strong> de la barra superior para abrir la vista de impresión y guardar el PDF con todos los resultados.
+      </div>
+    </div>
+  </div>
+
+  <div id="sb-7" style="display:none">
+    <div class="sb-sec">
+      <div class="sb-lbl">Generador de casos</div>
+      <div style="font-size:10px;color:var(--mid);line-height:1.6;margin-bottom:11px;">Carga un caso real — viene con <strong style="color:var(--red)">errores a propósito</strong> que debes corregir en las demás pestañas hasta cumplir la verificación.</div>
+      <div class="fi"><label>Seleccionar caso</label><select id="case-sel" onchange="loadSelectedCase()"></select></div>
+      <button class="btn-report" style="width:100%;margin-bottom:8px;" onclick="loadSelectedCase()">Cargar caso</button>
+      <button class="btn-report" style="width:100%;background:var(--n600);color:var(--mid);box-shadow:none;" onclick="randomCase()">Caso aleatorio</button>
+    </div>
+    <div class="sb-sec">
+      <div class="sb-lbl">¿Atascado?</div>
+      <div style="font-size:10px;color:var(--mid);line-height:1.6;margin-bottom:10px;">Aplica una configuración de referencia que cumple todos los criterios, para comparar con tu solución.</div>
+      <button class="btn-report" style="width:100%;background:var(--gold);box-shadow:none;" onclick="applyCaseSolution()">Ver solución sugerida</button>
+    </div>
+  </div>
+
+</aside>
+
+<!-- ══ MAIN CONTENT ══ -->
+<div class="main-content">
+
+  <!-- REPORT HEADER (only for print) -->
+  <div class="rpt-header" id="rpt-header">
+    <div>
+      <span class="rpt-logo-tera">TERA</span><span class="rpt-logo-h2o">H2O</span>
+      <div style="font-size:9px;color:#888;letter-spacing:.15em;margin-top:2px;">✦ INTELIGENCIA OPERATIVA</div>
+    </div>
+    <div class="rpt-hdr-info" id="rpt-hdr-info">—</div>
+  </div>
+
+  <!-- ── TAB 1: PROYECTO ── -->
+  <div class="tab-panel active" id="tp-0">
+    <div class="section-title">Resumen del proyecto</div>
+    <div class="cg4" id="proj-summary">
+      <div class="card hi"><div class="c-lbl">Proyecto</div><div class="c-val vsm" id="rp-nombre">—</div><div class="c-unit">nombre</div></div>
+      <div class="card"><div class="c-lbl">Ubicación</div><div class="c-val vsm" id="rp-ubic">—</div><div class="c-unit">localización</div></div>
+      <div class="card"><div class="c-lbl">Norma</div><div class="c-val vsm" id="rp-norma">—</div><div class="c-unit">referencia</div></div>
+      <div class="card"><div class="c-lbl">Fecha</div><div class="c-val vsm" id="rp-fecha">—</div><div class="c-unit">diseño</div></div>
+    </div>
+
+    <div class="section-title">Alcance de la herramienta de diseño</div>
+    <div class="cg2">
+      <div class="pbox">
+        <div class="pbox-title">Módulos de cálculo incluidos</div>
+        <table class="dt">
+          <thead><tr><th>Módulo</th><th>Descripción</th></tr></thead>
+          <tbody>
+            <tr><td>Tab 2 — Caudal y dimensiones</td><td class="sm">Área total, dimensiones por unidad, verificación N-1</td></tr>
+            <tr><td>Tab 3 — Medio filtrante</td><td class="sm">Ergun por capa, UC, pérdida de carga inicial</td></tr>
+            <tr><td>Tab 4 — Hidráulica</td><td class="sm">Carga disponible, perfil hidráulico, pérdidas</td></tr>
+            <tr><td>Tab 5 — Contralavado</td><td class="sm">Fluidización, expansión, caudal y volumen de lavado</td></tr>
+            <tr><td>Tab 6 — Verificación</td><td class="sm">Checklist normativo con semáforo de cumplimiento</td></tr>
+            <tr><td>Tab 7 — Informe</td><td class="sm">Reporte imprimible con todos los resultados</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="pbox">
+        <div class="pbox-title">Estado actual del diseño</div>
+        <div id="proj-status-list" style="display:flex;flex-direction:column;gap:4px;"></div>
+      </div>
+    </div>
+    <div class="pbox">
+      <div class="pbox-title">Observaciones del proyecto</div>
+      <div id="rp-obs" style="font-size:12px;color:var(--mid);min-height:40px;line-height:1.7;">—</div>
+    </div>
+  </div>
+
+  <!-- ── TAB 2: CAUDAL Y DIMENSIONES ── -->
+  <div class="tab-panel" id="tp-1">
+    <div id="alert-dim" class="alert as-ok"><span id="msg-dim">—</span></div>
+    <div class="section-title">Resultados de dimensionamiento</div>
+    <div class="cg4">
+      <div class="card hi"><div class="c-lbl">Área total requerida</div><div class="c-val va" id="r-Atot">—</div><div class="c-unit">m² área de filtración</div></div>
+      <div class="card"><div class="c-lbl">Área por unidad</div><div class="c-val va" id="r-Au">—</div><div class="c-unit">m² por filtro</div></div>
+      <div class="card"><div class="c-lbl">Largo por unidad</div><div class="c-val va" id="r-Lu">—</div><div class="c-unit">m (largo calculado)</div></div>
+      <div class="card"><div class="c-lbl">Relación L/B</div><div class="c-val" id="r-LB">—</div><div class="c-unit">recomendado 1.0–1.5</div></div>
+    </div>
+    <div class="cg4">
+      <div class="card"><div class="c-lbl">Caudal por unidad</div><div class="c-val" id="r-Qu">—</div><div class="c-unit">m³/h por filtro</div></div>
+      <div class="card"><div class="c-lbl">Q total en L/s</div><div class="c-val" id="r-Qls">—</div><div class="c-unit">L/s diseño</div></div>
+      <div class="card"><div class="c-lbl">Velocidad real operación</div><div class="c-val" id="r-vreal">—</div><div class="c-unit">m/h con N unidades</div></div>
+      <div class="card"><div class="c-lbl">Velocidad con N-1</div><div class="c-val" id="r-vN1">—</div><div class="c-unit">m/h (uno en lavado)</div></div>
+    </div>
+
+    <div class="section-title">Tabla de dimensiones</div>
+    <div class="pbox">
+      <div class="pbox-title">Resumen por unidad de filtro</div>
+      <table class="dt">
+        <thead><tr><th>Parámetro</th><th>Símbolo</th><th>Valor</th><th>Unidad</th><th>Observación</th></tr></thead>
+        <tbody>
+          <tr><td>Caudal de diseño</td><td>Q</td><td class="hl" id="td-Q">—</td><td class="sm">m³/h</td><td class="sm">Caudal total de la planta</td></tr>
+          <tr><td>Tasa de filtración</td><td>v</td><td class="hl" id="td-vf">—</td><td class="sm">m/h</td><td class="sm">Velocidad superficial diseño</td></tr>
+          <tr><td>Número de unidades</td><td>N</td><td class="hl" id="td-N">—</td><td class="sm">unidades</td><td class="sm">En operación simultánea</td></tr>
+          <tr><td>Área total</td><td>A_total</td><td class="hl" id="td-At">—</td><td class="sm">m²</td><td class="sm">A_total = Q / v</td></tr>
+          <tr><td>Área por unidad</td><td>A_u</td><td class="hl" id="td-Au2">—</td><td class="sm">m²</td><td class="sm">A_u = A_total / N</td></tr>
+          <tr><td>Ancho</td><td>B</td><td class="hl" id="td-B">—</td><td class="sm">m</td><td class="sm">Definido por usuario</td></tr>
+          <tr><td>Largo</td><td>L</td><td class="hl" id="td-L2">—</td><td class="sm">m</td><td class="sm">L = A_u / B</td></tr>
+          <tr><td>Relación largo/ancho</td><td>L/B</td><td class="hl" id="td-LB2">—</td><td class="sm">—</td><td class="sm">Recomendado 1.0 a 1.5</td></tr>
+          <tr><td>Velocidad operación N-1</td><td>v_(N-1)</td><td class="hl" id="td-vN1">—</td><td class="sm">m/h</td><td class="sm">Cuando un filtro está en lavado</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ── TAB 3: MEDIO FILTRANTE ── -->
+  <div class="tab-panel" id="tp-2">
+    <div class="section-title">Pérdida de carga total — Ecuación de Ergun</div>
+    <div class="cg4">
+      <div class="card hi"><div class="c-lbl"><span class="symu">Δ</span>h total lecho limpio</div><div class="c-val va" id="tot-dh">—</div><div class="c-unit">m columna de agua</div></div>
+      <div class="card"><div class="c-lbl"><span class="symu">Δ</span>P total</div><div class="c-val" id="tot-pa">—</div><div class="c-unit">Pa</div></div>
+      <div class="card"><div class="c-lbl">Capa dominante</div><div class="c-val vsm" id="tot-dom">—</div><div class="c-unit">mayor resistencia</div></div>
+      <div class="card"><div class="c-lbl">T viscoso / inercial</div><div class="c-val vsm" id="tot-terms">—</div><div class="c-unit">% viscoso vs inercial</div></div>
+    </div>
+
+    <div class="cg2">
+      <div class="pbox">
+        <div class="pbox-title">Contribución por capa</div>
+        <div class="bi"><div class="bi-h"><span class="bi-n"><span class="dot" style="background:#9b7fe8"></span>Antracita</span><span class="bi-nums"><span id="b-a-dh">—</span> m · <span id="b-a-pct">—</span></span></div><div class="bt"><div class="bf bf-ant" id="b-a" style="width:0%"></div></div></div>
+        <div class="bi"><div class="bi-h"><span class="bi-n"><span class="dot" style="background:var(--tb)"></span>Arena</span><span class="bi-nums"><span id="b-s-dh">—</span> m · <span id="b-s-pct">—</span></span></div><div class="bt"><div class="bf bf-are" id="b-s" style="width:0%"></div></div></div>
+        <div class="bi"><div class="bi-h"><span class="bi-n"><span class="dot" style="background:#e07070"></span>Granate</span><span class="bi-nums"><span id="b-r-dh">—</span> m · <span id="b-r-pct">—</span></span></div><div class="bt"><div class="bf bf-gra" id="b-r" style="width:0%"></div></div></div>
+        <div class="bi"><div class="bi-h"><span class="bi-n"><span class="dot" style="background:var(--muted)"></span>Grava soporte</span><span class="bi-nums"><span id="b-g-dh">—</span> m · <span id="b-g-pct">—</span></span></div><div class="bt"><div class="bf bf-gvv" id="b-g" style="width:0%"></div></div></div>
+      </div>
+      <div class="pbox">
+        <div class="pbox-title">Coeficiente de uniformidad UC por capa</div>
+        <table class="dt">
+          <thead><tr><th>Capa</th><th>d₁₀ (mm)</th><th>d₆₀ (mm)</th><th>UC</th><th>Estado</th></tr></thead>
+          <tbody>
+            <tr><td>Antracita</td><td class="hl" id="uc-a-d10">—</td><td class="hl" id="uc-a-d60">—</td><td class="hl" id="uc-a">—</td><td id="uc-a-st">—</td></tr>
+            <tr><td>Arena</td><td class="hl" id="uc-s-d10">—</td><td class="hl" id="uc-s-d60">—</td><td class="hl" id="uc-s">—</td><td id="uc-s-st">—</td></tr>
+            <tr><td>Granate</td><td class="hl" id="uc-r-d10">—</td><td class="hl" id="uc-r-d60">—</td><td class="hl" id="uc-r">—</td><td id="uc-r-st">—</td></tr>
+            <tr><td>Grava soporte</td><td colspan="3" style="color:var(--dim);font-size:9px;">No aplica UC</td><td>—</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="section-title">Detalle por capa — Ergun completo</div>
+    <div class="pbox">
+      <table class="dt" id="ergun-detail-table">
+        <thead><tr><th>Capa</th><th>d (mm)</th><th><span class="symu">ε</span></th><th>L (m)</th><th>v superf.</th><th>v poros</th><th>Re</th><th>T₁ viscoso</th><th>T₂ inercial</th><th><span class="symu">Δ</span>P/L (Pa/m)</th><th><span class="symu">Δ</span>h (m)</th></tr></thead>
+        <tbody id="ergun-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ── TAB 4: HIDRÁULICA ── -->
+  <div class="tab-panel" id="tp-3">
+    <div id="alert-hyd" class="alert as-ok"><span id="msg-hyd">—</span></div>
+
+    <div class="section-title">¿Qué son las cotas hidráulicas?</div>
+    <div class="cg2">
+      <div class="pbox">
+        <div class="pbox-title">Explicación sencilla</div>
+        <div style="font-size:12px;color:var(--mid);line-height:1.8;">
+          Una <strong style="color:var(--tw)">cota</strong> es la altura de un punto, medida en metros sobre el nivel del mar (msnm). En un filtro por gravedad el agua cae desde el canal de entrada hasta la salida del efluente.<br><br>
+          La <strong style="color:var(--tb2)">carga hidráulica disponible (H)</strong> es esa diferencia de altura:<br>
+          <span style="font-family:var(--mono);font-size:11px;color:var(--tw);">H = cota entrada − cota salida</span><br><br>
+          Esa energía es la que vence las pérdidas del filtro (lecho, drenaje y colmatación al final del ciclo). Para que el filtro funcione, <strong style="color:var(--tw)">H debe ser mayor que la pérdida máxima</strong>; lo que sobra es la “reserva hidráulica”.
+        </div>
+      </div>
+      <div class="pbox">
+        <div class="pbox-title">Esquema de niveles — de arriba (entrada) a abajo (salida)</div>
+        <div style="display:flex;flex-direction:column;gap:2px;">
+          <div class="cota-band" style="background:rgba(47,111,189,.20);border-left:3px solid var(--tb);font-weight:700;color:var(--tb2);">▲ CANAL DE ENTRADA · nivel del agua (cota más alta)</div>
+          <div class="cota-band" style="background:rgba(47,111,189,.11);">Lámina de agua sobrenadante</div>
+          <div class="cota-band" style="background:rgba(47,111,189,.06);border:1px dashed var(--border2);padding-top:14px;padding-bottom:14px;">Lecho filtrante (antracita / arena / granate)</div>
+          <div class="cota-band" style="background:rgba(109,130,158,.20);">Grava de soporte + sistema de drenaje</div>
+          <div class="cota-band" style="background:rgba(21,157,104,.20);border-left:3px solid var(--green);font-weight:700;color:var(--green);">▼ SALIDA DEL EFLUENTE (cota más baja)</div>
+          <div style="text-align:right;font-family:var(--mono);font-size:10px;color:var(--tb2);margin-top:8px;">↕ H = diferencia entre la banda superior y la inferior</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="section-title">Balance hidráulico</div>
+    <div class="cg4">
+      <div class="card hi"><div class="c-lbl">Carga disponible H</div><div class="c-val va" id="h-Hdis">—</div><div class="c-unit">m columna de agua</div></div>
+      <div class="card"><div class="c-lbl"><span class="symu">Δ</span>h lecho limpio</div><div class="c-val" id="h-dh0">—</div><div class="c-unit">m (inicio de ciclo)</div></div>
+      <div class="card"><div class="c-lbl"><span class="symu">Δ</span>h máximo fin ciclo</div><div class="c-val" id="h-dhmax">—</div><div class="c-unit">m (colmatado)</div></div>
+      <div class="card"><div class="c-lbl">Reserva hidráulica</div><div class="c-val" id="h-res">—</div><div class="c-unit">m disponibles extra</div></div>
+    </div>
+
+    <div class="section-title">Perfil de pérdidas hidráulicas</div>
+    <div class="hyd-profile">
+      <div class="pbox-title">Desglose de pérdidas — lecho limpio</div>
+      <div id="hyd-bars"></div>
+      <div style="margin-top:12px;border-top:1px solid var(--border2);padding-top:10px;">
+        <table class="dt">
+          <thead><tr><th>Componente</th><th>Pérdida (m)</th><th>% del total</th><th>Referencia</th></tr></thead>
+          <tbody id="hyd-table"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="section-title">Verificación de cotas</div>
+    <div class="pbox">
+      <table class="dt">
+        <thead><tr><th>Cota</th><th>Valor (msnm)</th><th>Observación</th></tr></thead>
+        <tbody>
+          <tr><td>Canal de entrada (nivel agua)</td><td class="hl" id="c-entrada">—</td><td class="sm">Nivel superficial sobrenadante</td></tr>
+          <tr><td>Superficie del lecho</td><td class="hl" id="c-lecho">—</td><td class="sm">Cota entrada − sobrenadante</td></tr>
+          <tr><td>Base del lecho filtrante</td><td class="hl" id="c-base">—</td><td class="sm">Sup. lecho − L_total</td></tr>
+          <tr><td>Salida efluente</td><td class="hl" id="c-salida">—</td><td class="sm">Cota definida por usuario</td></tr>
+          <tr><td>Carga disponible total H</td><td class="hl" id="c-H">—</td><td class="sm">Entrada − Salida</td></tr>
+          <tr><td><span class="symu">Δ</span>h máximo fin de ciclo</td><td class="hl" id="c-dhmax2">—</td><td class="sm">Factor colmatación × <span class="symu">Δ</span>h limpio</td></tr>
+          <tr><td>Estado</td><td id="c-estado" class="hl">—</td><td class="sm">H debe ser mayor que <span class="symu">Δ</span>h máximo</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ── TAB 5: CONTRALAVADO ── -->
+  <div class="tab-panel" id="tp-4">
+    <div class="section-title">Parámetros de contralavado</div>
+    <div class="cg4">
+      <div class="card hi"><div class="c-lbl">Q contralavado</div><div class="c-val va" id="lv-Q">—</div><div class="c-unit">m³/h por filtro</div></div>
+      <div class="card"><div class="c-lbl">Volumen de lavado</div><div class="c-val" id="lv-V">—</div><div class="c-unit">m³ por ciclo de lavado</div></div>
+      <div class="card"><div class="c-lbl">% de producción diaria</div><div class="c-val" id="lv-pct">—</div><div class="c-unit">agua usada en lavado</div></div>
+      <div class="card"><div class="c-lbl">Ciclo total filtro</div><div class="c-val" id="lv-ciclo">—</div><div class="c-unit">h entre lavados</div></div>
+    </div>
+
+    <div class="section-title">Fluidización y expansión por capa</div>
+    <div class="pbox">
+      <table class="dt">
+        <thead><tr><th>Capa</th><th>v<sub>t</sub> Stokes (m/h)</th><th>v<sub>mf</sub> (m/h)</th><th>v<sub>lavado</sub> (m/h)</th><th>v/v<sub>mf</sub></th><th><span class="symu">ε</span> expandida</th><th>L expandida (m)</th><th>Expansión (%)</th><th>Estado</th></tr></thead>
+        <tbody id="lv-tbody"></tbody>
+      </table>
+    </div>
+
+    <div class="section-title">Balance de agua de lavado</div>
+    <div class="pbox">
+      <div class="pbox-title">Producción diaria vs agua usada en lavado</div>
+      <table class="dt">
+        <thead><tr><th>Parámetro</th><th>Valor</th><th>Unidad</th></tr></thead>
+        <tbody>
+          <tr><td>Producción diaria total</td><td class="hl" id="lv-prod">—</td><td class="sm">m³/día</td></tr>
+          <tr><td>Lavados por filtro por día</td><td class="hl" id="lv-nlav">—</td><td class="sm">ciclos/día</td></tr>
+          <tr><td>Volumen total lavados (todos los filtros)</td><td class="hl" id="lv-vtot">—</td><td class="sm">m³/día</td></tr>
+          <tr><td>Porcentaje de producción usado en lavado</td><td class="hl" id="lv-pct2">—</td><td class="sm">% (límite ≤ 5%)</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ── TAB 6: VERIFICACIÓN ── -->
+  <div class="tab-panel" id="tp-5">
+    <div class="section-title">Checklist de cumplimiento normativo</div>
+    <div class="chk-list" id="chk-list"></div>
+    <br>
+    <div class="section-title">Resumen ejecutivo de resultados</div>
+    <div class="pbox" id="summary-table-wrap">
+      <table class="dt" id="summary-table">
+        <thead><tr><th>Parámetro</th><th>Calculado</th><th>Rango normativo</th><th>Estado</th></tr></thead>
+        <tbody id="sum-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ── TAB 7: INFORME ── -->
+  <div class="tab-panel" id="tp-6">
+    <div class="section-title">Vista previa del informe</div>
+    <div class="pbox" style="background:var(--n950);">
+      <div class="pbox-title">Cómo guardar el informe</div>
+      <div style="font-size:12px;color:var(--mid);line-height:1.8;">
+        El informe reúne todas las pestañas (datos de diseño, resultados y verificación normativa). Pulsa el botón de abajo y, en la ventana de impresión, elige <em>“Guardar como PDF”</em>.
+      </div>
+    </div>
+
+    <div class="section-title">Contenido del informe</div>
+    <div class="cg2">
+      <div class="pbox">
+        <div class="pbox-title">Secciones incluidas</div>
+        <table class="dt">
+          <thead><tr><th>Sección</th><th>Contenido</th></tr></thead>
+          <tbody>
+            <tr><td>1 — Portada</td><td class="sm">Proyecto, diseñador, norma, fecha</td></tr>
+            <tr><td>2 — Caudal y dimensiones</td><td class="sm">Área, unidades, dimensiones, velocidades</td></tr>
+            <tr><td>3 — Medio filtrante</td><td class="sm">UC, Ergun completo, pérdidas por capa</td></tr>
+            <tr><td>4 — Hidráulica</td><td class="sm">Perfil de cotas y pérdidas</td></tr>
+            <tr><td>5 — Contralavado</td><td class="sm">Fluidización, expansión, volumen</td></tr>
+            <tr><td>6 — Verificación</td><td class="sm">Checklist normativo completo</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="pbox">
+        <div class="pbox-title">Estado actual del diseño</div>
+        <div id="rpt-status" style="font-size:11px;color:var(--mid);line-height:2;"></div>
+      </div>
+    </div>
+
+    <div style="text-align:center;padding:20px;">
+      <button class="btn-report" style="font-size:13px;padding:12px 32px;" onclick="window.print()">✦ Imprimir / Guardar PDF</button>
+    </div>
+  </div>
+
+  <!-- ── TAB 8: CASOS REALES ── -->
+  <div class="tab-panel" id="tp-7">
+    <div class="section-title">Generación de casos reales</div>
+    <div class="pbox" id="case-empty">
+      <div class="pbox-title">Cómo funciona</div>
+      <div style="font-size:12px;color:var(--mid);line-height:1.9;">
+        Selecciona un caso real en el panel izquierdo y pulsa <strong style="color:var(--tw)">Cargar caso</strong>. El caso llega <strong style="color:var(--red)">casi configurado, pero con varios errores a propósito</strong>: tu trabajo es detectarlos y corregirlos en el resto de pestañas
+        — <strong style="color:var(--tb2)">especificaciones de las arenas (d₁₀ y d₆₀), porosidades, espesores de cada capa, número de unidades, tasa de filtración, contralavado y cotas</strong> —
+        hasta que el diseño cumpla los criterios de verificación que verás aquí en tiempo real. Si te atascas, usa <strong style="color:var(--gold)">Ver solución sugerida</strong>.
+      </div>
+    </div>
+    <div id="case-body" style="display:none">
+      <div class="alert as-warn" id="case-banner">—</div>
+      <div class="cg2">
+        <div class="pbox"><div class="pbox-title">Escenario del caso</div><div id="case-brief" style="font-size:12px;color:var(--mid);line-height:1.85;">—</div></div>
+        <div class="pbox"><div class="pbox-title">Datos dados — ya fijados por el caso</div><table class="dt"><tbody id="case-givens"></tbody></table></div>
+      </div>
+      <div class="section-title">Lo que debes configurar</div>
+      <div class="pbox"><div id="case-todo"></div></div>
+      <div class="section-title">Objetivo — criterios de verificación &nbsp;<span id="case-score" style="font-family:var(--mono);color:var(--tb2);text-transform:none;letter-spacing:0;">0 / 0</span></div>
+      <div class="chk-list" id="case-checks"></div>
+    </div>
+  </div>
+
+</div><!-- end main-content -->
+</div><!-- end app -->
+
+<script>
+const $=id=>document.getElementById(id);
+const fv=id=>parseFloat($(id).value);
+const s=(id,v)=>{const e=$(id);if(e)e.textContent=v;};
+const mu=T=>0.001002*Math.exp(-0.02085*(T-20));
+const rho=T=>1000-0.003*Math.pow(T-4,2);
+const g=9.81;
+
+// Tab switching
+const sbIds=['sb-0','sb-1','sb-2','sb-3','sb-4','sb-5','sb-6','sb-7'];
+function switchTab(i){
+  document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('active',+t.dataset.tab===i));
+  document.querySelectorAll('.tab-panel').forEach(p=>p.classList.toggle('active',p.id==='tp-'+i));
+  sbIds.forEach(id=>{const e=$(id);if(e)e.style.display=(id==='sb-'+i)?'':'none';});
+}
+
+// Ergun for one layer
+function ergun(vms,dp,eps,L,muV,rhoV){
+  if(L<=0||dp<=0)return{t1g:0,t2g:0,dh:0,t1dh:0,t2dh:0,grad:0};
+  const e3=eps*eps*eps,oe=1-eps;
+  const t1g=150*muV*vms*oe*oe/(dp*dp*e3);
+  const t2g=1.75*rhoV*vms*vms*oe/(dp*e3);
+  const grad=t1g+t2g;
+  const dh=grad*L/(rhoV*g);
+  return{t1g,t2g,dh,t1dh:t1g*L/(rhoV*g),t2dh:t2g*L/(rhoV*g),grad};
+}
+
+// Terminal velocity (Stokes — valid Re<1)
+function vTerminal(rhos,rhoL,dp,muV){
+  const vt=(rhos-rhoL)*g*dp*dp/(18*muV);
+  return Math.max(0,vt);
+}
+
+// Minimum fluidization velocity (Carman-Kozeny)
+function vMF(rhos,rhoL,dp,eps,muV){
+  return (rhos-rhoL)*g*dp*dp*eps*eps*eps/(150*muV*(1-eps));
+}
+
+// Expanded porosity Richardson-Zaki (n=4.65 low Re approximation)
+function expandedEps(vl,vt){
+  if(vt<=0)return 0.99;
+  const ratio=vl/vt;
+  const eps=Math.pow(ratio,1/4.65);
+  return Math.min(0.99,Math.max(0.40,eps));
+}
+
+// UC status
+function ucStatus(uc){
+  if(uc<=1.4)return['ok','Excelente'];
+  if(uc<=1.5)return['ok','Aceptable'];
+  if(uc<=1.7)return['warn','Marginal'];
+  return['fail','Fuera de rango'];
+}
+
+function calcAll(){
+  // ── INPUT VALUES ──
+  const Q=fv('s-Q')||200, T=fv('s-T')||15;
+  const vf=fv('s-vf')||8, N=fv('s-N')||4, B=fv('s-B')||5;
+  const muV=mu(T), rhoV=rho(T), vms=vf/3600;
+
+  const enA=$('en-a')?$('en-a').checked:true, enS=$('en-s')?$('en-s').checked:true, enR=$('en-r')?$('en-r').checked:false, enG=$('en-g')?$('en-g').checked:true;
+  const ad=fv('a-d')||1.2, ad60=fv('a-d60')||1.8, ae=fv('a-e')||0.52, arho=fv('a-rho')||1500;
+  let al=enA?(fv('a-l')||0.40):0;
+  const sd=fv('s-d')||0.5, sd60=fv('s-d60')||0.70, se=fv('s-e')||0.40, srho=fv('s-rho')||2650;
+  let sl=enS?(fv('s-l')||0.25):0;
+  const rd=fv('r-d')||0.25, rd60=fv('r-d60')||0.35, re=fv('r-e')||0.36, rrho=fv('r-rho')||4200;
+  let rl=enR?(fv('r-l')||0.00):0;
+  const gd=fv('g-d')||20, ge=fv('g-e')||0.45;
+  let gl=enG?(fv('g-l')||0.20):0;
+
+  const cota_e=fv('s-ce')||100, cota_s=fv('s-cs')||97.5;
+  const sob=fv('s-sob')||0.30, dren=fv('s-dren')||0.05, fc=fv('s-fc')||3.0;
+  const vl=fv('s-vl')||45, dur=fv('s-dur')||12, ciclo=fv('s-ciclo')||24;
+
+  // ── SLIDER LABELS ──
+  s('o-Q',Q+' m³/h'); s('o-T',T+' °C'); s('o-vf',vf+' m/h'); s('o-N',N); s('o-B',B.toFixed(1)+' m');
+  s('o-v3',vf.toFixed(1)+' m/h'); s('o-t3',T+' °C');
+  s('o-mu',(muV*1000).toFixed(4)+' mPa·s');
+  s('a-d-o',ad.toFixed(2)+' mm'); s('a-d60-o',ad60.toFixed(2)+' mm'); s('a-e-o',ae.toFixed(2)); s('a-l-o',al.toFixed(2)+' m'); s('a-rho-o',arho+' kg/m³');
+  s('s-d-o',sd.toFixed(2)+' mm'); s('s-d60-o',sd60.toFixed(2)+' mm'); s('s-e-o',se.toFixed(2)); s('s-l-o',sl.toFixed(2)+' m'); s('s-rho-o',srho+' kg/m³');
+  s('r-d-o',rd.toFixed(2)+' mm'); s('r-d60-o',rd60.toFixed(2)+' mm'); s('r-e-o',re.toFixed(2)); s('r-l-o',rl<=0?'0.00 m':rl.toFixed(2)+' m'); s('r-rho-o',rrho+' kg/m³');
+  s('g-d-o',gd.toFixed(0)+' mm'); s('g-e-o',ge.toFixed(2)); s('g-l-o',gl.toFixed(2)+' m');
+  s('o-ce',cota_e.toFixed(2)); s('o-cs',cota_s.toFixed(2));
+  s('o-sob',sob.toFixed(2)+' m'); s('o-dren',dren.toFixed(2)+' m'); s('o-fc',fc.toFixed(1)+'×');
+  s('o-vl',vl+' m/h'); s('o-dur',dur+' min'); s('o-ciclo',ciclo+' h');
+
+  // ── TAB 2: DIMENSIONAMIENTO ──
+  const Atot=Q/vf, Au=Atot/N, Lu=Au/B, LB=Lu/B;
+  const vreal=Q/Atot, vN1=Q/((N-1)*Au);
+  const Qunit=Q/N;
+  s('r-Atot',Atot.toFixed(1)); s('r-Au',Au.toFixed(1)); s('r-Lu',Lu.toFixed(2)); s('r-LB',LB.toFixed(2));
+  s('r-Qu',Qunit.toFixed(1)); s('r-Qls',(Q/3.6).toFixed(1)); s('r-vreal',vreal.toFixed(2)); s('r-vN1',vN1.toFixed(2));
+  s('td-Q',Q); s('td-vf',vf); s('td-N',N); s('td-At',Atot.toFixed(2));
+  s('td-Au2',Au.toFixed(2)); s('td-B',B.toFixed(1)); s('td-L2',Lu.toFixed(2)); s('td-LB2',LB.toFixed(2)); s('td-vN1',vN1.toFixed(2));
+  s('o-ltot',(al+sl+rl+gl).toFixed(2)+' m');
+  const dim_ok=vf>=4&&vf<=12, vN1_ok=vN1<=12, LB_ok=LB<=1.5;
+  const ad2=$('alert-dim'), md=$('msg-dim');
+  if(dim_ok&&vN1_ok){ad2.className='alert as-ok';md.textContent='✦  Dimensionamiento correcto — tasa de filtración y operación con N-1 unidades dentro de rango';}
+  else if(!dim_ok){ad2.className='alert as-warn';md.textContent='⚠  Tasa de filtración fuera del rango recomendado (4–12 m/h) — revisar número de unidades o área';}
+  else{ad2.className='alert as-warn';md.textContent='⚠  Con N-1 unidades la velocidad ('+vN1.toFixed(1)+' m/h) supera 12 m/h — aumentar unidades o área';}
+
+  // ── TAB 3: ERGUN ──
+  const rA=ergun(vms,ad/1000,ae,al,muV,rhoV);
+  const rS=ergun(vms,sd/1000,se,sl,muV,rhoV);
+  const rR=ergun(vms,rd/1000,re,rl,muV,rhoV);
+  const rG=ergun(vms,gd/1000,ge,gl,muV,rhoV);
+  const dhTot=rA.dh+rS.dh+rR.dh+rG.dh;
+  const totPa=dhTot*rhoV*g;
+
+  s('a-res',rA.dh.toFixed(4)+' m'); s('s-res',rS.dh.toFixed(4)+' m');
+  s('r-res',rR.dh.toFixed(4)+' m'); s('g-res',rG.dh.toFixed(4)+' m');
+  s('tot-dh',dhTot.toFixed(3)); s('tot-pa',Math.round(totPa).toLocaleString('es'));
+  const lys=[{n:'Arena',v:rS.dh},{n:'Antracita',v:rA.dh},{n:'Granate',v:rR.dh},{n:'Grava',v:rG.dh}];
+  s('tot-dom',lys.reduce((a,b)=>a.v>b.v?a:b).n);
+  const t1all=rA.t1g+rS.t1g+rR.t1g+rG.t1g, t2all=rA.t2g+rS.t2g+rR.t2g+rG.t2g;
+  const tall=t1all+t2all;
+  s('tot-terms',tall>0?((t1all/tall*100).toFixed(0)+'% visc / '+(t2all/tall*100).toFixed(0)+'% inerc'):'—');
+
+  const pct=v=>dhTot>0?(v/dhTot*100).toFixed(1)+'%':'0%';
+  const w=v=>dhTot>0?Math.min(100,v/dhTot*100).toFixed(1)+'%':'0%';
+  [['a',rA.dh],['s',rS.dh],['r',rR.dh],['g',rG.dh]].forEach(([p,dh])=>{
+    $(p==='g'?'b-g':'b-'+p).style.width=w(dh);
+    s('b-'+p+'-dh',dh.toFixed(4)); s('b-'+p+'-pct',pct(dh));
+  });
+
+  // UC
+  const uca=ad60/ad, ucs=sd60/sd, ucr=rd60/rd;
+  s('uc-a-d10',ad.toFixed(2)); s('uc-a-d60',ad60.toFixed(2)); s('uc-a',uca.toFixed(2));
+  s('uc-s-d10',sd.toFixed(2)); s('uc-s-d60',sd60.toFixed(2)); s('uc-s',ucs.toFixed(2));
+  s('uc-r-d10',rd.toFixed(2)); s('uc-r-d60',rd60.toFixed(2)); s('uc-r',ucr.toFixed(2));
+  ['a','s','r'].forEach(p=>{
+    const uc=p==='a'?uca:p==='s'?ucs:ucr;
+    const [cls,txt]=ucStatus(uc);
+    const el=$(('uc-'+p+'-st'));
+    if(el){el.textContent=txt;el.className=cls;}
+  });
+
+  // Ergun detail table
+  const layers=[
+    {name:'Antracita',d:ad,eps:ae,L:al,r:rA,rhos:arho},
+    {name:'Arena',d:sd,eps:se,L:sl,r:rS,rhos:srho},
+    {name:'Granate',d:rd,eps:re,L:rl,r:rR,rhos:rrho},
+    {name:'Grava soporte',d:gd,eps:ge,L:gl,r:rG,rhos:2650},
+  ];
+  const tb=$('ergun-tbody');
+  if(tb){
+    tb.innerHTML='';
+    layers.forEach(ly=>{
+      const Re=ly.L>0?rhoV*(vms)*(ly.d/1000)/(muV*(1-ly.eps)):0;
+      const vr=ly.L>0&&ly.eps>0?vms/ly.eps*3600:0;
+      const tr=document.createElement('tr');
+      tr.innerHTML=`<td>${ly.name}</td><td class="hl">${ly.d.toFixed(2)}</td><td class="hl">${ly.eps.toFixed(2)}</td><td class="hl">${ly.L.toFixed(2)}</td><td>${(vms*3600).toFixed(2)} m/h</td><td>${vr.toFixed(2)} m/h</td><td>${Re.toFixed(2)}</td><td>${ly.r.t1dh.toFixed(4)} m</td><td>${ly.r.t2dh.toFixed(4)} m</td><td>${Math.round(ly.r.grad)}</td><td class="hl">${ly.r.dh.toFixed(4)}</td>`;
+      tb.appendChild(tr);
+    });
+    const tr2=document.createElement('tr');
+    tr2.style.borderTop='1px solid var(--border2)';
+    tr2.innerHTML=`<td style="font-weight:700;color:var(--tw);">TOTAL</td><td colspan="9"></td><td class="hl" style="color:var(--tb2);font-weight:700;">${dhTot.toFixed(4)}</td>`;
+    tb.appendChild(tr2);
+  }
+
+  // ── TAB 4: HIDRÁULICA ──
+  const H=cota_e-cota_s;
+  const dh_lecho=dhTot, dh_sobren=0;
+  const dh_total_clean=dh_sobren+dh_lecho+dren;
+  const dh_max=dh_lecho*fc+dren;
+  const reserva=H-dh_max;
+  s('h-Hdis',H.toFixed(3)); s('h-dh0',dh_total_clean.toFixed(3));
+  s('h-dhmax',dh_max.toFixed(3));
+  const resEl=$('h-res'); if(resEl){resEl.textContent=reserva.toFixed(3);resEl.className='c-val '+(reserva>0?'vg':'vr');}
+
+  const hyd_bars=$('hyd-bars'), hyd_tbl=$('hyd-table');
+  const comps=[
+    {name:'Sobrenadante (lámina libre)',dh:sob,color:'rgba(77,133,197,.45)',nota:'Nivel definido sobre el lecho'},
+    {name:'Lecho filtrante — Ergun',dh:dh_lecho,color:'rgba(98,153,212,.7)',nota:'Suma de todas las capas'},
+    {name:'Sistema de drenaje',dh:dren,color:'rgba(61,96,128,.6)',nota:'Estimado según tipo de falso fondo'},
+  ];
+  const dhSum=comps.reduce((a,c)=>a+c.dh,0);
+  if(hyd_bars){
+    hyd_bars.innerHTML='';
+    comps.forEach(c=>{
+      const pctW=dhSum>0?(c.dh/dhSum*100).toFixed(0):0;
+      hyd_bars.innerHTML+=`<div class="hyd-bar" style="background:${c.color};width:100%;margin-bottom:2px;"><span>${c.name}</span><span class="hyd-val">${c.dh.toFixed(3)} m &nbsp;(${pctW}%)</span></div>`;
+    });
+  }
+  if(hyd_tbl){
+    hyd_tbl.innerHTML='';
+    comps.forEach(c=>{
+      const pctW=dhSum>0?(c.dh/dhSum*100).toFixed(1):0;
+      hyd_tbl.innerHTML+=`<tr><td>${c.name}</td><td class="hl">${c.dh.toFixed(4)}</td><td>${pctW}%</td><td class="sm">${c.nota}</td></tr>`;
+    });
+    hyd_tbl.innerHTML+=`<tr style="border-top:1px solid var(--border2)"><td style="font-weight:700;color:var(--tw)">Total lecho limpio</td><td class="hl">${dh_total_clean.toFixed(4)}</td><td>100%</td><td class="sm">Inicio del ciclo</td></tr>`;
+    hyd_tbl.innerHTML+=`<tr><td style="font-weight:700;color:var(--tw)">Total fin de ciclo (×${fc.toFixed(1)})</td><td class="hl">${dh_max.toFixed(4)}</td><td>—</td><td class="sm">Factor colmatación aplicado</td></tr>`;
+  }
+
+  const c_sup=cota_e, c_lecho=cota_e-sob, c_base=c_lecho-(al+sl+rl+gl);
+  s('c-entrada',c_sup.toFixed(2)); s('c-lecho',c_lecho.toFixed(2));
+  s('c-base',c_base.toFixed(2)); s('c-salida',cota_s.toFixed(2));
+  s('c-H',H.toFixed(3)); s('c-dhmax2',dh_max.toFixed(3));
+  const est=$('c-estado');
+  if(est){
+    if(reserva>0.2){est.textContent='✓ H suficiente (+'+reserva.toFixed(3)+' m de reserva)';est.className='ok';}
+    else if(reserva>0){est.textContent='⚠ Reserva mínima (+'+reserva.toFixed(3)+' m)';est.className='warn';}
+    else{est.textContent='✗ Carga insuficiente ('+reserva.toFixed(3)+' m)';est.className='fail';}
+  }
+  const ah=$('alert-hyd'), mh=$('msg-hyd');
+  if(ah&&mh){
+    if(reserva>0.3){ah.className='alert as-ok';mh.textContent='✦  Carga hidráulica disponible suficiente — reserva de '+reserva.toFixed(3)+' m sobre el máximo de colmatación';}
+    else if(reserva>0){ah.className='alert as-warn';mh.textContent='⚠  Reserva hidráulica mínima ('+reserva.toFixed(3)+' m) — considerar aumentar diferencia de cotas';}
+    else{ah.className='alert as-fail';mh.textContent='✗  Carga hidráulica insuficiente — el filtro se ahogaría antes del fin del ciclo';}
+  }
+
+  // ── TAB 5: CONTRALAVADO ──
+  const vlms=vl/3600, Au2=Au;
+  const Qlv=vl*Au2;
+  const Vlv=Qlv*(dur/60);
+  const Qprod=Q*24, nlav=24/ciclo;
+  const Vtot_lv=Vlv*N*nlav;
+  const pctProd=Vtot_lv/Qprod*100;
+  s('lv-Q',Qlv.toFixed(1)); s('lv-V',Vlv.toFixed(1));
+  s('lv-pct',pctProd.toFixed(2)+'%'); s('lv-ciclo',ciclo+' h');
+  s('lv-prod',Qprod.toFixed(0)); s('lv-nlav',nlav.toFixed(2));
+  s('lv-vtot',Vtot_lv.toFixed(1)); s('lv-pct2',pctProd.toFixed(2)+'%');
+
+  const lvTb=$('lv-tbody');
+  if(lvTb){
+    lvTb.innerHTML='';
+    const lvLayers=[
+      {name:'Antracita',d:ad,eps:ae,L:al,rhos:arho,active:al>0},
+      {name:'Arena',d:sd,eps:se,L:sl,rhos:srho,active:sl>0},
+      {name:'Granate',d:rd,eps:re,L:rl,rhos:rrho,active:rl>0},
+    ];
+    lvLayers.forEach(ly=>{
+      if(!ly.active){
+        lvTb.innerHTML+=`<tr><td>${ly.name}</td><td colspan="7" style="color:var(--dim);font-size:9px;">Capa no incluida (L=0)</td><td>—</td></tr>`;
+        return;
+      }
+      const dp=ly.d/1000;
+      const vt=vTerminal(ly.rhos,rhoV,dp,muV)*3600;
+      const vmf=vMF(ly.rhos,rhoV,dp,ly.eps,muV)*3600;
+      const eps_exp=expandedEps(vlms,vTerminal(ly.rhos,rhoV,dp,muV));
+      const L_exp=ly.L*(1-ly.eps)/(1-eps_exp);
+      const exp_pct=(L_exp-ly.L)/ly.L*100;
+      const ratio=vmf>0?vl/vmf:0;
+      const exp_ok=exp_pct>=25&&exp_pct<=50;
+      const flu_ok=ratio>1.0;
+      const cls=flu_ok&&exp_ok?'ok':(!flu_ok?'fail':'warn');
+      const msg=!flu_ok?'No fluidiza':(!exp_ok?(exp_pct<25?'Exp. insuficiente':'Expansión excesiva'):'Correcto');
+      lvTb.innerHTML+=`<tr>
+        <td>${ly.name}</td>
+        <td>${vt.toFixed(1)}</td>
+        <td>${vmf.toFixed(1)}</td>
+        <td>${vl}</td>
+        <td class="${flu_ok?'ok':'fail'}">${ratio.toFixed(2)}</td>
+        <td>${eps_exp.toFixed(3)}</td>
+        <td>${L_exp.toFixed(3)}</td>
+        <td class="${exp_ok?'ok':'warn'}">${exp_pct.toFixed(1)}%</td>
+        <td class="${cls}">${msg}</td>
+      </tr>`;
+    });
+  }
+
+  // ── TAB 6: VERIFICACIÓN ──
+  const checks=[
+    {name:'Tasa de filtración',val:vf.toFixed(1)+' m/h',range:'4–12 m/h',ok:vf>=4&&vf<=12,warn:false},
+    {name:'Número de unidades',val:N+' unidades',range:'≥ 4 recomendado',ok:N>=4,warn:N>=2&&N<4},
+    {name:'Velocidad con N-1 unidades',val:vN1.toFixed(2)+' m/h',range:'≤ 12 m/h',ok:vN1<=12,warn:vN1<=14&&vN1>12},
+    {name:'Relación largo/ancho L/B',val:LB.toFixed(2),range:'1.0–1.5',ok:LB>=1.0&&LB<=1.5,warn:LB<1.0||LB<=2.0},
+    {name:'UC arena (d60/d10)',val:ucs.toFixed(2),range:'≤ 1.5',ok:ucs<=1.5,warn:ucs<=1.7&&ucs>1.5},
+    {name:'d10 arena',val:sd.toFixed(2)+' mm',range:'0.45–0.55 mm',ok:sd>=0.45&&sd<=0.55,warn:sd>=0.40&&sd<=0.60},
+    {name:'Carga hidráulica disponible',val:'H='+H.toFixed(2)+' m',range:'H > Δh_max='+dh_max.toFixed(2)+' m',ok:H>dh_max,warn:false},
+    {name:'Velocidad de contralavado',val:vl+' m/h',range:'35–60 m/h',ok:vl>=35&&vl<=60,warn:vl>=25&&vl<35},
+    {name:'Agua usada en lavado',val:pctProd.toFixed(2)+'%',range:'≤ 5% producción',ok:pctProd<=5,warn:pctProd<=7&&pctProd>5},
+    {name:'Reserva hidráulica',val:reserva.toFixed(3)+' m',range:'> 0.20 m recomendado',ok:reserva>0.2,warn:reserva>0&&reserva<=0.2},
+  ];
+
+  const cl=$('chk-list');
+  if(cl){
+    cl.innerHTML='';
+    checks.forEach(c=>{
+      const ic=c.ok?'✓':c.warn?'⚠':'✗';
+      const cls=c.ok?'ok':c.warn?'warn':'fail';
+      cl.innerHTML+=`<div class="chk card ${cls}">
+        <div class="chk-ic ${cls}">${ic}</div>
+        <div class="chk-name">${c.name}</div>
+        <div class="chk-val ${cls}">${c.val}</div>
+        <div class="chk-range">${c.range}</div>
+      </div>`;
+    });
+  }
+
+  // summary table
+  const st=$('sum-tbody');
+  if(st){
+    st.innerHTML='';
+    checks.forEach(c=>{
+      const cls=c.ok?'ok':c.warn?'warn':'fail';
+      const ico=c.ok?'✓ Cumple':c.warn?'⚠ Marginal':'✗ No cumple';
+      st.innerHTML+=`<tr><td>${c.name}</td><td class="hl">${c.val}</td><td class="sm">${c.range}</td><td class="${cls}">${ico}</td></tr>`;
+    });
+  }
+
+  // ── STATUS ──
+  const nOk=checks.filter(c=>c.ok).length;
+  const nWarn=checks.filter(c=>!c.ok&&c.warn).length;
+  const nFail=checks.filter(c=>!c.ok&&!c.warn).length;
+  const statusItems=`<div style="color:var(--green)">✓ ${nOk} criterios cumplidos</div><div style="color:var(--amber)">⚠ ${nWarn} marginales</div><div style="color:var(--red)">✗ ${nFail} no cumplen</div>`;
+  const rs=$('rpt-status'); if(rs)rs.innerHTML=statusItems;
+
+  // project tab status
+  const psl=$('proj-status-list');
+  if(psl)psl.innerHTML=statusItems;
+  s('rp-nombre',$('p-nombre')?.value||'Sin nombre');
+  s('rp-ubic',$('p-ubic')?.value||'—');
+  s('rp-norma',$('p-norma')?.value||'—');
+  const fd=$('p-fecha')?.value; s('rp-fecha',fd||'—');
+  s('rp-obs',$('p-obs')?.value||'Sin observaciones');
+  s('rp-norma',$('p-norma')?.value||'—');
+
+  // report header info
+  const rhi=$('rpt-hdr-info');
+  if(rhi)rhi.innerHTML=`<strong>${$('p-nombre')?.value||'Proyecto sin nombre'}</strong><br>${$('p-ubic')?.value||'—'}<br>Diseñador: ${$('p-dis')?.value||'—'}<br>Fecha: ${$('p-fecha')?.value||'—'} · Norma: ${$('p-norma')?.value||'—'}`;
+
+  // layer enable dimming + cases
+  window.__checks=checks;
+  [['lb-a',enA],['lb-s',enS],['lb-r',enR],['lb-g',enG]].forEach(([id,on])=>{const e=$(id);if(e)e.style.opacity=on?'1':'.45';});
+  if(typeof renderCaseProgress==='function')renderCaseProgress();
+}
+
+/* ── CASOS REALES ── */
+const CASES=[
+ { id:'rural', nombre:'PTAP rural El Rosario', ubic:'El Rosario · zona andina', tipo:'Agua potable', norma:'OPS/OMS — Guía CEPIS',
+   Q:120, T:12, ce:100.0, cs:98.0,
+   brief:'Población rural de ~6 000 habitantes. Fuente superficial de baja turbiedad. Se necesita un filtro rápido de ARENA (monomedio), sencillo de operar y de bajo costo. La topografía deja poca diferencia de nivel, así que la carga hidráulica es limitada.',
+   todo:[
+     {tab:'Medio Filtrante', txt:'Filtro MONOMEDIO: deja solo la capa de Arena. Quita Antracita y Granate con su interruptor.'},
+     {tab:'Medio Filtrante', txt:'Arena fina: d₁₀ ≈ 0.50 mm y d₆₀ tal que UC = d₆₀/d₁₀ ≤ 1.5. Espesor del lecho ≈ 0.55–0.60 m, porosidad ≈ 0.42.'},
+     {tab:'Caudal y Dimensiones', txt:'Tasa de filtración moderada (≈ 6 m/h) y al menos 4 unidades para operar con N-1.'},
+     {tab:'Contralavado', txt:'Velocidad de lavado 35–60 m/h; vigila que el agua de lavado sea ≤ 5% de la producción.'},
+   ],
+   sol:{'p-nombre':'PTAP rural El Rosario','p-ubic':'El Rosario · zona andina','p-tipo':'Agua potable','p-norma':'OPS/OMS — Guía CEPIS',
+     's-Q':120,'s-T':12,'s-vf':6,'s-N':4,'s-B':2,
+     'en-a':false,'en-s':true,'en-r':false,'en-g':true,
+     's-d':0.50,'s-d60':0.68,'s-e':0.42,'s-l':0.60,'s-rho':2650,
+     'g-d':18,'g-e':0.45,'g-l':0.20,
+     's-ce':100.0,'s-cs':98.0,'s-sob':0.30,'s-dren':0.05,'s-fc':3.0,
+     's-vl':40,'s-dur':12,'s-ciclo':30},
+   flaw:{'s-vf':13,'s-d':0.40,'s-d60':0.78,'s-cs':99.2} },
+ { id:'municipal', nombre:'PTAP municipal Santa Ana', ubic:'Santa Ana · cabecera municipal', tipo:'Agua potable', norma:'RAS 2000 (Colombia)',
+   Q:200, T:15, ce:100.0, cs:97.2,
+   brief:'Cabecera municipal con agua de turbiedad media. Se diseña un filtro DUAL (antracita sobre arena) para alargar las carreras de filtración. Hay buena diferencia de cotas disponible.',
+   todo:[
+     {tab:'Medio Filtrante', txt:'Filtro DUAL: activa Antracita (gruesa, arriba) y Arena (fina, abajo). Granate desactivado.'},
+     {tab:'Medio Filtrante', txt:'Antracita d ≈ 1.0 mm; Arena d₁₀ ≈ 0.50 mm con UC ≤ 1.5. Porosidades realistas (antracita ≈ 0.52, arena ≈ 0.42).'},
+     {tab:'Caudal y Dimensiones', txt:'Tasa ≈ 8 m/h, 5 unidades, ancho B ≈ 2 m para una relación L/B entre 1.0 y 1.5.'},
+     {tab:'Hidráulica', txt:'Confirma que H = cota entrada − salida supera la pérdida máxima de fin de ciclo.'},
+   ],
+   sol:{'p-nombre':'PTAP municipal Santa Ana','p-ubic':'Santa Ana · cabecera municipal','p-tipo':'Agua potable','p-norma':'RAS 2000 (Colombia)',
+     's-Q':200,'s-T':15,'s-vf':8,'s-N':5,'s-B':2,
+     'en-a':true,'en-s':true,'en-r':false,'en-g':true,
+     'a-d':1.00,'a-d60':1.40,'a-e':0.52,'a-l':0.45,'a-rho':1500,
+     's-d':0.50,'s-d60':0.70,'s-e':0.42,'s-l':0.30,'s-rho':2650,
+     'g-d':20,'g-e':0.45,'g-l':0.20,
+     's-ce':100.0,'s-cs':97.2,'s-sob':0.30,'s-dren':0.05,'s-fc':3.0,
+     's-vl':45,'s-dur':12,'s-ciclo':24},
+   flaw:{'s-N':3,'s-d60':0.80,'s-vl':70} },
+ { id:'industrial', nombre:'Planta industrial Aconcagua', ubic:'Parque Industrial Aconcagua', tipo:'Agua industrial', norma:'AWWA Manual M37',
+   Q:400, T:20, ce:100.0, cs:96.5,
+   brief:'Agua de proceso industrial con alta carga de sólidos. Se requiere un filtro MULTIMEDIA de alta tasa (antracita + arena + granate) para máxima retención. Caudal elevado y buena carga hidráulica.',
+   todo:[
+     {tab:'Medio Filtrante', txt:'Filtro MULTIMEDIA: activa las tres capas (Antracita, Arena, Granate) más la grava de soporte.'},
+     {tab:'Medio Filtrante', txt:'Granate fino (d ≈ 0.30 mm) abajo, arena intermedia, antracita gruesa arriba. Cuida la UC de la arena ≤ 1.5.'},
+     {tab:'Caudal y Dimensiones', txt:'Alta tasa ≈ 9 m/h con 6 unidades; revisa que con N-1 la velocidad no pase de 12 m/h.'},
+     {tab:'Contralavado', txt:'Ajusta la velocidad de lavado (≈ 50 m/h) para fluidizar todas las capas sin perder material.'},
+   ],
+   sol:{'p-nombre':'Planta industrial Aconcagua','p-ubic':'Parque Industrial Aconcagua','p-tipo':'Agua industrial','p-norma':'AWWA Manual M37',
+     's-Q':400,'s-T':20,'s-vf':9,'s-N':6,'s-B':2.5,
+     'en-a':true,'en-s':true,'en-r':true,'en-g':true,
+     'a-d':1.10,'a-d60':1.50,'a-e':0.52,'a-l':0.45,'a-rho':1500,
+     's-d':0.50,'s-d60':0.70,'s-e':0.42,'s-l':0.30,'s-rho':2650,
+     'r-d':0.30,'r-d60':0.42,'r-e':0.36,'r-l':0.10,'r-rho':4200,
+     'g-d':20,'g-e':0.45,'g-l':0.20,
+     's-ce':100.0,'s-cs':96.5,'s-sob':0.35,'s-dren':0.06,'s-fc':3.0,
+     's-vl':50,'s-dur':12,'s-ciclo':36},
+   flaw:{'s-vf':13,'s-d':0.60,'s-ciclo':8} },
+ { id:'residual', nombre:'PTAR terciario Río Verde', ubic:'Río Verde · efluente municipal', tipo:'Agua residual tratada', norma:'Norma NTE INEN (Ecuador)',
+   Q:160, T:18, ce:100.0, cs:97.5,
+   brief:'Filtro de pulido terciario a la salida de una planta de aguas residuales. Se busca retener sólidos suspendidos finos con un filtro de ARENA (monomedio) de tasa moderada antes de la desinfección.',
+   todo:[
+     {tab:'Medio Filtrante', txt:'Filtro MONOMEDIO de arena: deja solo la capa de Arena (antracita y granate desactivados).'},
+     {tab:'Medio Filtrante', txt:'Arena d₁₀ ≈ 0.50 mm con UC = d₆₀/d₁₀ ≤ 1.5; espesor ≈ 0.55 m, porosidad ≈ 0.42.'},
+     {tab:'Caudal y Dimensiones', txt:'Tasa ≈ 7 m/h y 4 unidades para mantener buena calidad con N-1.'},
+     {tab:'Contralavado', txt:'Controla que el agua de lavado siga siendo ≤ 5% de la producción.'},
+   ],
+   sol:{'p-nombre':'PTAR terciario Río Verde','p-ubic':'Río Verde · efluente municipal','p-tipo':'Agua residual tratada','p-norma':'Norma NTE INEN (Ecuador)',
+     's-Q':160,'s-T':18,'s-vf':7,'s-N':4,'s-B':2,
+     'en-a':false,'en-s':true,'en-r':false,'en-g':true,
+     's-d':0.52,'s-d60':0.72,'s-e':0.42,'s-l':0.55,'s-rho':2650,
+     'g-d':18,'g-e':0.45,'g-l':0.20,
+     's-ce':100.0,'s-cs':97.5,'s-sob':0.30,'s-dren':0.05,'s-fc':3.0,
+     's-vl':42,'s-dur':12,'s-ciclo':30},
+   flaw:{'s-vf':14,'s-d60':0.95,'s-N':3} },
+ { id:'altura', nombre:'PTAP altoandina Chimborazo', ubic:'Chimborazo · 3 200 msnm', tipo:'Agua potable', norma:'IEOS (Ecuador)',
+   Q:300, T:8, ce:100.0, cs:96.0,
+   brief:'Planta de tratamiento en zona de gran altura con agua muy fría (8 °C). El agua fría es más viscosa, así que las pérdidas de carga aumentan: hay que prever buena carga hidráulica. Filtro DUAL antracita-arena de tasa media.',
+   todo:[
+     {tab:'Medio Filtrante', txt:'Filtro DUAL: activa Antracita y Arena; granate desactivado.'},
+     {tab:'Medio Filtrante', txt:'Antracita d ≈ 1.0 mm, Arena d₁₀ ≈ 0.50 mm (UC ≤ 1.5). El agua fría sube la pérdida de carga, no exageres los espesores.'},
+     {tab:'Caudal y Dimensiones', txt:'Tasa ≈ 8 m/h, 5 unidades, B ≈ 2.5 m (L/B entre 1.0 y 1.5).'},
+     {tab:'Hidráulica', txt:'Con agua fría las pérdidas crecen: asegura suficiente diferencia de cotas (reserva > 0.2 m).'},
+   ],
+   sol:{'p-nombre':'PTAP altoandina Chimborazo','p-ubic':'Chimborazo · 3 200 msnm','p-tipo':'Agua potable','p-norma':'IEOS (Ecuador)',
+     's-Q':300,'s-T':8,'s-vf':8,'s-N':5,'s-B':2.5,
+     'en-a':true,'en-s':true,'en-r':false,'en-g':true,
+     'a-d':1.00,'a-d60':1.40,'a-e':0.52,'a-l':0.45,'a-rho':1500,
+     's-d':0.50,'s-d60':0.70,'s-e':0.42,'s-l':0.30,'s-rho':2650,
+     'g-d':20,'g-e':0.45,'g-l':0.20,
+     's-ce':100.0,'s-cs':96.0,'s-sob':0.30,'s-dren':0.05,'s-fc':3.0,
+     's-vl':45,'s-dur':12,'s-ciclo':24},
+   flaw:{'s-vf':3,'s-cs':99.5,'s-vl':25} },
+];
+let activeCase=null;
+
+function setVal(id,v){const e=$(id);if(!e)return;if(e.type==='checkbox')e.checked=!!v;else e.value=v;}
+
+function selectCase(id){
+  const c=CASES.find(x=>x.id===id); if(!c)return;
+  activeCase=c;
+  if(c.sol){for(const k in c.sol)setVal(k,c.sol[k]);}
+  if(c.flaw){for(const k in c.flaw)setVal(k,c.flaw[k]);}
+  renderCaseBrief(c);
+  calcAll();
+}
+function loadSelectedCase(){const sel=$('case-sel'); if(sel&&sel.value)selectCase(sel.value);}
+function randomCase(){const c=CASES[Math.floor(Math.random()*CASES.length)]; if($('case-sel'))$('case-sel').value=c.id; selectCase(c.id);}
+function applyCaseSolution(){ if(!activeCase||!activeCase.sol)return; const sol=activeCase.sol; for(const k in sol){setVal(k,sol[k]);} calcAll(); }
+
+function renderCaseBrief(c){
+  const emp=$('case-empty'), bod=$('case-body');
+  if(emp)emp.style.display='none'; if(bod)bod.style.display='';
+  s('case-brief',c.brief);
+  const g=$('case-givens');
+  if(g)g.innerHTML=`<tr><td>Proyecto</td><td class="hl">${c.nombre}</td></tr>
+    <tr><td>Ubicación</td><td class="hl">${c.ubic}</td></tr>
+    <tr><td>Tipo de agua</td><td class="hl">${c.tipo}</td></tr>
+    <tr><td>Norma de diseño</td><td class="hl">${c.norma}</td></tr>
+    <tr><td>Caudal de diseño Q</td><td class="hl">${c.Q} m³/h</td></tr>
+    <tr><td>Temperatura del agua</td><td class="hl">${c.T} °C</td></tr>
+    <tr><td>Cota canal de entrada</td><td class="hl">${c.ce.toFixed(2)} msnm</td></tr>
+    <tr><td>Cota salida del efluente</td><td class="hl">${c.cs.toFixed(2)} msnm</td></tr>`;
+  const t=$('case-todo');
+  if(t)t.innerHTML=c.todo.map(x=>`<div style="display:flex;gap:12px;padding:8px 0;border-bottom:1px solid var(--border);font-size:11px;"><span style="flex:0 0 130px;color:var(--tb2);font-weight:700;letter-spacing:.03em;">Pestaña · ${x.tab}</span><span style="color:var(--mid);line-height:1.6;">${x.txt}</span></div>`).join('');
+}
+function renderCaseProgress(){
+  if(!activeCase)return;
+  const checks=window.__checks||[];
+  const ok=checks.filter(c=>c.ok).length, tot=checks.length;
+  s('case-score',ok+' / '+tot+' criterios cumplidos');
+  const cc=$('case-checks');
+  if(cc){cc.innerHTML='';checks.forEach(c=>{const cls=c.ok?'ok':c.warn?'warn':'fail';const ic=c.ok?'✓':c.warn?'⚠':'✗';cc.innerHTML+=`<div class="chk card ${cls}"><div class="chk-ic ${cls}">${ic}</div><div class="chk-name">${c.name}</div><div class="chk-val ${cls}">${c.val}</div><div class="chk-range">${c.range}</div></div>`;});}
+  const b=$('case-banner');
+  if(b){if(tot>0&&ok===tot){b.className='alert as-ok';b.innerHTML='✓  ¡Diseño aprobado! Cumple los '+tot+' criterios de verificación de este caso.';}
+   else{const fail=checks.filter(c=>!c.ok&&!c.warn).length;b.className=fail>0?'alert as-fail':'alert as-warn';b.innerHTML=(fail>0?'✗':'⚠')+'  '+ok+' de '+tot+' criterios cumplidos — ajusta la configuración en las pestañas hasta aprobar.';}}
+}
+
+function generateReport(){
+  window.print();
+}
+
+// Init
+(function(){const sel=$('case-sel'); if(sel)sel.innerHTML=CASES.map(c=>`<option value="${c.id}">${c.nombre}</option>`).join('');})();
+$('p-fecha').value=new Date().toISOString().split('T')[0];
+calcAll();
+</script>
+</body>
+</html>
